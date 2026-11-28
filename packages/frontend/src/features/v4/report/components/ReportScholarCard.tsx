@@ -3,6 +3,8 @@ import type { Applicant, Milestone, Program, Scholar } from '@/lib/api/types';
 import { WalletAvatar } from '@/components/ui/WalletAvatar';
 import { CopyableText, truncateMiddle } from '@/components/ui/CopyableText';
 import { NeoButton } from '@/components/ui/NeoButton';
+import { NeoBadge } from '@/components/ui/NeoBadge';
+import { PANEL } from '@/components/ui/surface';
 import { useFormatMoney } from '@/lib/money';
 import { statusLabel } from '@/lib/i18n/status';
 import { toDate } from '@/lib/time';
@@ -21,14 +23,6 @@ interface Props {
   onReportMilestone: (m: Milestone) => void;
 }
 
-const STATUS_TONE: Record<string, string> = {
-  PENDING: 'bg-skyellow',
-  SUBMITTED: 'bg-skpurple text-white',
-  COMPLETED: 'bg-skgreen',
-  FROZEN: 'bg-skred text-white',
-  DISPUTED: 'bg-skorange',
-};
-
 /**
  * One participant, with everything a reporter needs to judge them: how far they are and what they
  * were paid, what they wrote in their application, and every milestone with the proof they handed in.
@@ -43,15 +37,13 @@ export function ReportScholarCard({ program, scholar, applicant, milestones, isM
   const active = scholar.status === 'ACTIVE';
 
   return (
-    <article className="rounded-2xl border-2 border-black bg-white shadow-[4px_4px_0_0_#000]">
+    <article className={`${PANEL} overflow-hidden`}>
       <div className="flex flex-wrap items-center gap-3 p-4">
         <WalletAvatar address={scholar.wallet} size={44} />
         <div className="min-w-0 flex-1">
           <CopyableText value={scholar.wallet} display={truncateMiddle(scholar.wallet, 8, 6)} />
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-            <span className={`rounded-full border-2 border-black px-2 py-0.5 font-extrabold uppercase tracking-wider ${STATUS_TONE[scholar.status] ?? 'bg-gray-100'}`}>
-              {statusLabel(t, scholar.status)}
-            </span>
+            <NeoBadge status={scholar.status} />
             <span className="text-gray-600">
               {t('report.received')}: <span className="font-data font-bold">{fmt(scholar.totalReceived, program.token)}</span>
             </span>
@@ -170,9 +162,7 @@ function MilestoneRow({
           <span className="ml-2 rounded-sm bg-gray-200 px-1.5 py-0.5 text-[10px] font-extrabold uppercase">{statusLabel(t, m.kind)}</span>
           <span className="ml-2 font-data text-gray-600">{fmt(m.amount, m.token ?? program.token)}</span>
         </div>
-        <span className={`rounded-full border-2 border-black px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${STATUS_TONE[m.status] ?? 'bg-gray-100'}`}>
-          {statusLabel(t, m.status)}
-        </span>
+        <NeoBadge status={m.status} />
       </div>
 
       {m.status === 'SUBMITTED' && deadline && (

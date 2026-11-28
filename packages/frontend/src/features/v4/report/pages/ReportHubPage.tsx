@@ -14,9 +14,9 @@ export function ReportHubPage({ initialView = 'list' }: { initialView?: View }) 
   const { t } = useT();
   const [view, setView] = useState<View>(initialView);
 
-  const tabs: Array<{ key: View; label: string; tone: string }> = [
-    { key: 'list', label: t('hub.list'), tone: 'bg-white' },
-    { key: 'new', label: t('hub.new'), tone: 'bg-skred text-white' },
+  const views: Array<{ key: View; label: string }> = [
+    { key: 'list', label: t('hub.list') },
+    { key: 'new', label: t('hub.new') },
   ];
 
   return (
@@ -31,16 +31,18 @@ export function ReportHubPage({ initialView = 'list' }: { initialView?: View }) 
           <p className="text-black/80 text-lg md:text-xl max-w-2xl font-medium">{t('hub.lead')}</p>
         </header>
 
-        <div role="tablist" className="mb-4 inline-flex flex-wrap gap-2 rounded-2xl border-2 border-black bg-white/80 p-1.5 shadow-[3px_3px_0_0_#000]">
-          {tabs.map((x) => (
+        <div role="tablist" className="mb-4 flex flex-wrap gap-3">
+          {views.map((x) => (
             <button
               key={x.key}
               type="button"
               role="tab"
               aria-selected={view === x.key}
               onClick={() => setView(x.key)}
-              className={`rounded-xl px-5 py-2 text-sm font-extrabold uppercase tracking-wider transition-all ${
-                view === x.key ? `${x.tone} border-2 border-black shadow-[2px_2px_0_0_#000]` : 'border-2 border-transparent text-gray-700 hover:bg-white'
+              className={`rounded-full border-2 border-black px-6 py-2.5 text-sm font-extrabold uppercase tracking-wider transition-all duration-75 ${
+                view === x.key
+                  ? 'bg-black text-white translate-x-[2px] translate-y-[2px]'
+                  : 'bg-white text-black shadow-[3px_3px_0_0_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#000]'
               }`}
             >
               {x.label}
@@ -51,7 +53,7 @@ export function ReportHubPage({ initialView = 'list' }: { initialView?: View }) 
       </div>
 
       <div className="w-full max-w-6xl mx-auto px-4 md:px-6 py-6">
-        {view === 'list' ? <ReportsBoard /> : <NewReportFlow />}
+        {view === 'list' ? <ReportsBoard onNew={() => setView('new')} /> : <NewReportFlow />}
       </div>
     </main>
   );

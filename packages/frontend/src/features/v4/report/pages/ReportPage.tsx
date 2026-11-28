@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useAccount } from 'wagmi';
 import { useQuery } from '@tanstack/react-query';
-import { useProgramApplicants, useProgramMilestones, useProgramScholars, usePrograms } from '@/lib/api/hooks';
+import { useAllPrograms, useProgramApplicants, useProgramMilestones, useProgramScholars } from '@/lib/api/hooks';
+import { NeoBadge } from '@/components/ui/NeoBadge';
+import { PANEL } from '@/components/ui/surface';
 import { fetchProgramMeta } from '@/lib/ipfs';
 import type { Milestone, Program, Scholar } from '@/lib/api/types';
 import { NeoSkeleton } from '@/components/ui/NeoSkeleton';
@@ -24,28 +26,30 @@ interface Target {
 export function NewReportFlow() {
   const { t } = useT();
   const { address } = useAccount();
-  const { data: programsData, isLoading } = usePrograms({ status: 'ACTIVE' });
-  const programs = programsData?.data ?? [];
+  // Every running program, not just the first page, so none is out of reach of a report.
+  const { data: allPrograms = [], isLoading } = useAllPrograms();
+  const programs = allPrograms.filter((p) => p.status === 'ACTIVE').sort((a, b) => b.pid - a.pid);
   const [pickedPid, setPickedPid] = useState<number | null>(null);
   const program = programs.find((p) => p.pid === pickedPid) ?? programs[0];
 
   return (
     <>
-      <p className="mb-5 max-w-3xl text-lg font-medium text-black/80">{t('report.lead')}</p>
-
-      <ol className="mb-8 grid gap-3 sm:grid-cols-3">
-        {(['report.step1', 'report.step2', 'report.step3'] as const).map((key, i) => (
-          <li key={key} className="flex items-center gap-3 rounded-2xl border-2 border-black bg-white p-3 shadow-[3px_3px_0_0_#000]">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-black text-sm font-bold text-white">{i + 1}</span>
-            <span className="text-sm font-bold">{t(key)}</span>
-          </li>
-        ))}
-      </ol>
+      <section className={`${PANEL} mb-6 p-5 space-y-4`}>
+        <p className="max-w-3xl font-medium">{t('report.lead')}</p>
+        <ol className="grid divide-black rounded-xl border-2 border-black max-sm:divide-y-2 sm:grid-cols-3 sm:divide-x-2">
+          {(['report.step1', 'report.step2', 'report.step3'] as const).map((key, i) => (
+            <li key={key} className="flex items-center gap-3 p-3">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-black text-sm font-bold text-white">{i + 1}</span>
+              <span className="text-sm font-bold">{t(key)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       {isLoading ? (
         <NeoSkeleton lines={5} />
       ) : programs.length === 0 ? (
-        <div className="rounded-2xl border-2 border-black bg-white p-12 text-center shadow-[4px_4px_0_0_#000]">
+        <div className={`${PANEL} p-12 text-center`}>
           <p className="font-paytone text-xl mb-1">{t('report.noPrograms')}</p>
           <p className="text-sm text-gray-500">{t('report.noProgramsBody')}</p>
         </div>
@@ -82,7 +86,7 @@ function ProgramPick({ program, selected, onClick }: { program: Program; selecte
       onClick={onClick}
       aria-pressed={selected}
       className={`w-full rounded-xl border-2 border-black p-4 text-left transition-all duration-75 ${
-        selected ? 'bg-skpink shadow-[4px_4px_0_0_#000] -translate-y-0.5' : 'bg-white hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_#000]'
+        selected ? 'bg-skpurple-light shadow-[4px_4px_0_0_#000] -translate-y-0.5' : 'bg-white hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_#000]'
       }`}
     >
       <div className="font-bold leading-tight">{meta?.name ?? `Program #${program.pid}`}</div>
@@ -117,8 +121,11 @@ function ProgramReport({ program, me }: { program: Program; me?: string }) {
 
   return (
     <>
-      <section className="rounded-2xl border-2 border-black bg-white p-5 shadow-[5px_5px_0_0_#000]">
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-gray-500">Program #{program.pid}</p>
+      <section className={`${PANEL} p-5`}>
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-gray-500">Program #{program.pid}</p>
+          <NeoBadge status={program.status} />
+        </div>
         <h2 className="font-paytone text-2xl md:text-3xl leading-tight [overflow-wrap:anywhere]">{meta?.name ?? `Program #${program.pid}`}</h2>
         {meta?.description && <p className="mt-2 text-sm text-gray-700 [overflow-wrap:anywhere]">{meta.description}</p>}
         <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -137,7 +144,7 @@ function ProgramReport({ program, me }: { program: Program; me?: string }) {
         {scholarsQ.isLoading ? (
           <NeoSkeleton lines={4} />
         ) : scholars.length === 0 ? (
-          <div className="rounded-2xl border-2 border-black bg-white p-10 text-center text-gray-500">{t('report.noScholars')}</div>
+          <div className={`${PANEL} p-10 text-center text-gray-500`}>{t('report.noScholars')}</div>
         ) : (
           scholars.map((s) => (
             <ReportScholarCard
