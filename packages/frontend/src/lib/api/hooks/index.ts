@@ -219,12 +219,22 @@ export function useConfidenceStakes(params?: { voter?: string; resolved?: string
 
 // ── Disputes ──────────────────────────────────────────────────────────────────
 
-export function useDisputes(params?: { status?: string; bountyHunter?: string; scholar?: string }) {
+/** Every report, fetched page by page: for transparency none may drop off the list. */
+export function useAllDisputes() {
   return useQuery({
-    queryKey: queryKeys.disputes(params),
+    queryKey: queryKeys.disputes({ all: true }),
     queryFn: async () => {
-      const { data } = await api.get<PaginatedResponse<{ dispute: Dispute; program: Partial<Program> | null }>>("/disputes", { params });
-      return data;
+      // Pinned once: another query may switch the "active" chain while later pages load.
+      const chainId = getActiveChainId();
+      const all: Dispute[] = [];
+      for (;;) {
+        // Only the `dispute` part of each row: the joined `program` part is not reliable.
+        const { data } = await api.get<PaginatedResponse<{ dispute: Dispute }>>("/disputes", {
+          params: { chainId, limit: 100, offset: all.length },
+        });
+        all.push(...data.data.map((x) => x.dispute));
+        if (data.data.length === 0 || all.length >= data.total) return all;
+      }
     },
   });
 }
